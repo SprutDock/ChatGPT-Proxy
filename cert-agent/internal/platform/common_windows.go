@@ -21,17 +21,7 @@ func Paths() (state.Paths, error) {
 		localAppData = filepath.Join(home, "AppData", "Local")
 	}
 	stateDirectory := filepath.Join(localAppData, "SprutDock", "ChatGPT Proxy")
-	return state.Paths{
-		Resources:   filepath.Dir(executable),
-		State:       stateDirectory,
-		Releases:    filepath.Join(stateDirectory, "identity", "releases"),
-		ActiveLink:  filepath.Join(stateDirectory, "identity", "active"),
-		StunnelConf: filepath.Join(stateDirectory, "stunnel.conf"),
-		Log:         filepath.Join(stateDirectory, "agent.log"),
-		StunnelLog:  filepath.Join(stateDirectory, "stunnel.log"),
-		StateFile:   filepath.Join(stateDirectory, "state.json"),
-		PendingFile: filepath.Join(stateDirectory, "pending.json"),
-	}, nil
+	return state.NewPaths(filepath.Dir(executable), stateDirectory), nil
 }
 
 func StunnelPath(path string) string {

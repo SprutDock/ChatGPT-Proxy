@@ -19,9 +19,8 @@ import (
 )
 
 const (
-	proxyHost    = "sprutdock.com"
-	proxyAddress = "127.0.0.1:3128"
-	ProxyURL     = "http://" + proxyAddress
+	proxyHost = "sprutdock.com"
+	ProxyURL  = "http://" + platform.ProxyAddress
 )
 
 func WriteStunnelConfig(p state.Paths) (bool, error) {
@@ -55,7 +54,7 @@ func WriteStunnelConfig(p state.Paths) (bool, error) {
 		"client = yes",
 		"delay = yes",
 		"sessionResume = no",
-		"accept = " + proxyAddress,
+		"accept = " + platform.ProxyAddress,
 		"connect = " + proxyHost + ":3128",
 		"cert = " + certificatePath,
 		"key = " + keyPath,
@@ -112,7 +111,7 @@ func WaitForProxy(ctx context.Context, p state.Paths) error {
 
 func probeProxy(ctx context.Context) error {
 	dialer := net.Dialer{Timeout: 3 * time.Second}
-	connection, err := dialer.DialContext(ctx, "tcp", proxyAddress)
+	connection, err := dialer.DialContext(ctx, "tcp", platform.ProxyAddress)
 	if err != nil {
 		return err
 	}

@@ -10,7 +10,7 @@ import (
 	"sprutdock/cert-agent/internal/state"
 )
 
-func main() {
+func runAgent() {
 	if len(os.Args) < 2 {
 		fail("expected ensure, status, stop, or configure-codex")
 	}

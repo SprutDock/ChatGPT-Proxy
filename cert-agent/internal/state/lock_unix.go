@@ -1,3 +1,5 @@
+//go:build darwin || linux
+
 package state
 
 import (
@@ -7,7 +9,11 @@ import (
 )
 
 func LockEnsure(p Paths) (func(), error) {
-	file, err := os.OpenFile(filepath.Join(p.State, "ensure.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	return LockFile(filepath.Join(p.State, "ensure.lock"))
+}
+
+func LockFile(path string) (func(), error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}
