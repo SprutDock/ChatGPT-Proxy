@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -122,8 +123,26 @@ func StopStunnel(state.Paths) error {
 	return nil
 }
 
-func VerifyProxyOwner(state.Paths) error {
-	return nil
+var errProxyNotListening = errors.New("local proxy tunnel is not listening")
+
+func VerifyProxyOwner(p state.Paths) error {
+	output, err := Command("/usr/sbin/lsof", "-nP", "-iTCP:"+strconv.Itoa(int(proxyPort())), "-sTCP:LISTEN", "-t").Output()
+	if err != nil {
+		return errProxyNotListening
+	}
+	stunnel := filepath.Join(p.Resources, "stunnel")
+	for _, pid := range strings.Fields(string(output)) {
+		text, err := Command("/usr/sbin/lsof", "-p", pid, "-a", "-d", "txt", "-Fn").Output()
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(text), "\n") {
+			if strings.HasPrefix(line, "n") && strings.TrimSpace(line[1:]) == stunnel {
+				return nil
+			}
+		}
+	}
+	return ErrProxyOwnerConflict
 }
 
 func plistEscape(value string) string {

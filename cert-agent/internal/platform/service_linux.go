@@ -111,6 +111,13 @@ func StopProxy() error {
 
 func userUnitDirectory() (string, error) {
 	directory, err := os.UserConfigDir()
+	if os.Geteuid() == 0 {
+		home, homeErr := homeDirectory()
+		if homeErr != nil {
+			return "", homeErr
+		}
+		directory, err = filepath.Join(home, ".config"), nil
+	}
 	if err != nil {
 		return "", err
 	}

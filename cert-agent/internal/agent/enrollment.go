@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"sprutdock/cert-agent/internal/api"
 	"sprutdock/cert-agent/internal/identity"
@@ -105,7 +104,7 @@ func completeEnrollment(p state.Paths, currentState *state.State, pending *state
 		_ = platform.RestartStunnel(p)
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), tunnel.VerifyTimeout)
 	err = tunnel.WaitForProxy(ctx, p)
 	cancel()
 	if err != nil {

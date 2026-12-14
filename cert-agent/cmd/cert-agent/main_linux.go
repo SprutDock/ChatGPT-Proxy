@@ -20,8 +20,8 @@ func main() {
 		fmt.Println("Usage: chatgpt-proxy {start|chatgpt|codex|status|stop|configure-codex}")
 		return
 	}
-	if os.Geteuid() == 0 {
-		fail("run ChatGPT Proxy from your regular user account")
+	if err := checkInvocation(os.Geteuid(), os.Getenv("SUDO_USER")); err != nil {
+		fail(err.Error())
 	}
 	command := os.Args[1]
 	switch command {
@@ -34,11 +34,27 @@ func main() {
 	}
 }
 
+func checkInvocation(euid int, sudoUser string) error {
+	if euid == 0 && sudoUser != "" {
+		return errors.New("run ChatGPT Proxy from your regular user account without sudo")
+	}
+	return nil
+}
+
+func chatgptArguments(euid int, extra []string) []string {
+	arguments := []string{"--proxy-server=" + tunnel.ProxyURL}
+	if euid == 0 {
+		// Chromium refuses to start as root unless its sandbox is disabled.
+		arguments = append(arguments, "--no-sandbox")
+	}
+	return append(arguments, extra...)
+}
+
 func runLinux(command string, arguments []string) error {
 	var client *exec.Cmd
 	switch command {
 	case "chatgpt":
-		client = exec.Command("chatgpt", append([]string{"--proxy-server=" + tunnel.ProxyURL}, arguments...)...)
+		client = exec.Command("chatgpt", chatgptArguments(os.Geteuid(), arguments)...)
 	case "codex":
 		client = exec.Command("codex", arguments...)
 	default:
@@ -72,7 +88,7 @@ func runLinux(command string, arguments []string) error {
 	if noProxy != "" {
 		noProxy += ","
 	}
-	noProxy += "localhost,127.0.0.1,::1"
+	noProxy += tunnel.NoProxyHosts
 	client.Env = append(os.Environ(),
 		"HTTP_PROXY="+tunnel.ProxyURL, "http_proxy="+tunnel.ProxyURL,
 		"HTTPS_PROXY="+tunnel.ProxyURL, "https_proxy="+tunnel.ProxyURL,

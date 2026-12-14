@@ -14,7 +14,7 @@ import (
 var getExtendedTCPTable = syscall.NewLazyDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")
 
 func VerifyProxyOwner(p state.Paths) error {
-	owners, err := tcpListenerOwners(3128)
+	owners, err := tcpListenerOwners(proxyPort())
 	if err != nil {
 		return err
 	}
@@ -36,7 +36,7 @@ func stunnelProcessOwnsProxyPort(pid uint32) bool {
 	if !isTrackedStunnelProcess(pid) {
 		return false
 	}
-	owners, err := tcpListenerOwners(3128)
+	owners, err := tcpListenerOwners(proxyPort())
 	if err != nil {
 		return false
 	}

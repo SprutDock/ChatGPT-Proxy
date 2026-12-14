@@ -57,7 +57,7 @@ export HTTP_PROXY="$LOCAL_PROXY"
 export HTTPS_PROXY="$LOCAL_PROXY"
 export http_proxy="$LOCAL_PROXY"
 export https_proxy="$LOCAL_PROXY"
-export NO_PROXY="${NO_PROXY:+$NO_PROXY,}${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1"
+export NO_PROXY="${NO_PROXY:+$NO_PROXY,}${no_proxy:+$no_proxy,}localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,*.local"
 export no_proxy="$NO_PROXY"
 
 while /usr/bin/pgrep -x ChatGPT >/dev/null 2>&1; do

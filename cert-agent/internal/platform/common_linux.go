@@ -2,10 +2,22 @@ package platform
 
 import (
 	"os"
+	"os/user"
 	"path/filepath"
 
 	"sprutdock/cert-agent/internal/state"
 )
+
+func homeDirectory() (string, error) {
+	if os.Geteuid() == 0 {
+		account, err := user.LookupId("0")
+		if err != nil {
+			return "", err
+		}
+		return account.HomeDir, nil
+	}
+	return os.UserHomeDir()
+}
 
 func Paths() (state.Paths, error) {
 	executable, err := os.Executable()
@@ -13,8 +25,8 @@ func Paths() (state.Paths, error) {
 		return state.Paths{}, err
 	}
 	directory := os.Getenv("XDG_STATE_HOME")
-	if !filepath.IsAbs(directory) {
-		home, err := os.UserHomeDir()
+	if os.Geteuid() == 0 || !filepath.IsAbs(directory) {
+		home, err := homeDirectory()
 		if err != nil {
 			return state.Paths{}, err
 		}

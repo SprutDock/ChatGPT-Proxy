@@ -19,8 +19,13 @@ import (
 )
 
 const (
-	proxyHost = "sprutdock.com"
-	ProxyURL  = "http://" + platform.ProxyAddress
+	proxyHost    = "sprutdock.com"
+	ProxyURL     = "http://" + platform.ProxyAddress
+	NoProxyHosts = "localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,*.local"
+
+	// VerifyTimeout must outlast the upstream DNS lookup stunnel repeats on every connection.
+	VerifyTimeout = 45 * time.Second
+	probeTimeout  = 25 * time.Second
 )
 
 func WriteStunnelConfig(p state.Paths) (bool, error) {
@@ -83,8 +88,7 @@ func WriteStunnelConfig(p state.Paths) (bool, error) {
 
 func WaitForProxy(ctx context.Context, p state.Paths) error {
 	var lastError error
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
+	for {
 		if err := platform.VerifyProxyOwner(p); err == nil {
 			if err := probeProxy(ctx); err == nil {
 				return nil
@@ -99,14 +103,13 @@ func WaitForProxy(ctx context.Context, p state.Paths) error {
 		}
 		select {
 		case <-ctx.Done():
+			if lastError != nil {
+				return lastError
+			}
 			return ctx.Err()
 		case <-time.After(500 * time.Millisecond):
 		}
 	}
-	if lastError == nil {
-		lastError = fmt.Errorf("local proxy did not become ready")
-	}
-	return lastError
 }
 
 func probeProxy(ctx context.Context) error {
@@ -116,17 +119,29 @@ func probeProxy(ctx context.Context) error {
 		return err
 	}
 	defer connection.Close()
-	_ = connection.SetDeadline(time.Now().Add(8 * time.Second))
+	deadline := time.Now().Add(probeTimeout)
+	if ctxDeadline, ok := ctx.Deadline(); ok && ctxDeadline.Before(deadline) {
+		deadline = ctxDeadline
+	}
+	_ = connection.SetDeadline(deadline)
 	if _, err := fmt.Fprintf(connection, "CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n"); err != nil {
 		return err
 	}
 	response, err := http.ReadResponse(bufio.NewReader(connection), &http.Request{Method: "CONNECT"})
 	if err != nil {
-		return err
+		return describeProbeError(err)
 	}
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("proxy tunnel returned HTTP %d", response.StatusCode)
 	}
 	tlsConnection := tls.Client(connection, &tls.Config{MinVersion: tls.VersionTLS12, ServerName: "example.com"})
-	return tlsConnection.HandshakeContext(ctx)
+	return describeProbeError(tlsConnection.HandshakeContext(ctx))
+}
+
+func describeProbeError(err error) error {
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return fmt.Errorf("the local proxy did not respond in time, check DNS and network access to %s: %w", proxyHost, err)
+	}
+	return err
 }

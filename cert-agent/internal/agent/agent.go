@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"sprutdock/cert-agent/internal/identity"
 	"sprutdock/cert-agent/internal/platform"
@@ -106,7 +105,7 @@ func EnsureWithEvents(p state.Paths, interactive bool, events *EventStream) erro
 			return err
 		}
 		verify := func() error {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), tunnel.VerifyTimeout)
 			defer cancel()
 			return tunnel.WaitForProxy(ctx, p)
 		}
@@ -128,7 +127,7 @@ func EnsureWithEvents(p state.Paths, interactive bool, events *EventStream) erro
 			}
 			currentState.LastError = safeError(err)
 			_ = state.SaveState(p, currentState)
-			return fmt.Errorf("local proxy tunnel did not pass its mTLS and HTTPS check")
+			return fmt.Errorf("local proxy tunnel did not pass its mTLS and HTTPS check: %w", err)
 		}
 	}
 	if pending.Renewal == nil {

@@ -106,7 +106,7 @@ func proxyEnvironment(content []byte) ([]byte, error) {
 		output.WriteString(bom)
 		input = strings.TrimPrefix(input, bom)
 	}
-	noProxy := []string{"localhost", "127.0.0.1", "::1"}
+	noProxy := strings.Split(tunnel.NoProxyHosts, ",")
 	for input != "" {
 		line, rest, hasNewline := strings.Cut(input, "\n")
 		trimmed := strings.TrimSpace(line)
