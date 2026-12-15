@@ -121,7 +121,7 @@ func terminalInvitation() (string, error) {
 		return "", errors.New("open a terminal to enter your SprutDock invitation")
 	}
 	defer tty.Close()
-	prompt := exec.Command("bash", "-c", `IFS= read -rs -n 257 -p 'SprutDock invitation: ' invitation && printf '%s\n' "$invitation"`)
+	prompt := exec.Command("bash", "-c", `IFS= read -rs -n 257 -p 'Введите код-приглашение с почты: ' invitation && printf '%s\n' "$invitation"`)
 	prompt.Env = append(os.Environ(), "BASH_ENV=")
 	prompt.Stdin, prompt.Stderr = tty, tty
 	value, err := prompt.Output()
