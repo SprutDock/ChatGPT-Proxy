@@ -82,6 +82,8 @@ gh release create "$release_tag" \
   dist/ChatGPT-Proxy-Windows-x64.zip \
   dist/ChatGPT-Proxy-Linux-x64.tar.gz \
   dist/ChatGPT-Proxy-Linux-arm64.tar.gz \
+  dist/ChatGPT-Proxy-Linux-x64.deb \
+  dist/ChatGPT-Proxy-Linux-arm64.deb \
   --target main --title "$release_tag" --generate-notes
 ```
 
