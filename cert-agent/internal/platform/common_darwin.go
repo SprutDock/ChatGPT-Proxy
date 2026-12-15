@@ -29,17 +29,7 @@ func Paths() (state.Paths, error) {
 		return state.Paths{}, fmt.Errorf("current user home is unavailable")
 	}
 	stateDirectory := filepath.Join(home, "Library", "Application Support", "SprutDock Proxy")
-	return state.Paths{
-		Resources:   resources,
-		State:       stateDirectory,
-		Releases:    filepath.Join(stateDirectory, "identity", "releases"),
-		ActiveLink:  filepath.Join(stateDirectory, "identity", "active"),
-		StunnelConf: filepath.Join(stateDirectory, "stunnel.conf"),
-		Log:         filepath.Join(stateDirectory, "agent.log"),
-		StunnelLog:  filepath.Join(stateDirectory, "stunnel.log"),
-		StateFile:   filepath.Join(stateDirectory, "state.json"),
-		PendingFile: filepath.Join(stateDirectory, "pending.json"),
-	}, nil
+	return state.NewPaths(resources, stateDirectory), nil
 }
 
 func CurrentUID() (string, error) {
@@ -48,22 +38,6 @@ func CurrentUID() (string, error) {
 		return "", fmt.Errorf("current user id is unavailable")
 	}
 	return strconv.Itoa(uid), nil
-}
-
-func StunnelPath(path string) string {
-	return path
-}
-
-func StunnelDirectories(p state.Paths) (string, string, error) {
-	return p.Resources, p.State, nil
-}
-
-func StunnelStorePath(_, path string) (string, error) {
-	return path, nil
-}
-
-func StunnelForegroundOption() string {
-	return "foreground = yes"
 }
 
 func StunnelAgentPath(p state.Paths) string {

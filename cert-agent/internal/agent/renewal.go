@@ -110,7 +110,7 @@ func activateRenewal(p state.Paths, currentState *state.State, pending *state.Pe
 		_ = platform.RestartStunnel(p)
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), tunnel.VerifyTimeout)
 	err = tunnel.WaitForProxy(ctx, p)
 	cancel()
 	if err != nil {

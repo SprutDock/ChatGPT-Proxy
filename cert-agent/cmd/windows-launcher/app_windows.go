@@ -91,7 +91,7 @@ func ensureTunnel(root string, ui *setupUI) error {
 		launcherLog("certificate ensure failed stage=" + stage)
 		failure := "Настройка сертификата или защищённого соединения не завершилась. Повторите попытку."
 		if stage == "proxy_conflict" {
-			failure = "Локальный порт 3128 занят другим процессом. Закройте это приложение и повторите запуск."
+			failure = "Локальный порт прокси занят другим процессом. Закройте это приложение и повторите запуск."
 		} else if stage == "stunnel_path_error" {
 			failure = "Не удалось безопасно подготовить путь для файлов stunnel. Проверьте, что приложение и ProgramData находятся на одном локальном NTFS-диске, профиль расположен на локальном диске, а приложению разрешено создать защищённый каталог в ProgramData."
 		}
@@ -160,7 +160,7 @@ func confirmProxyOverride() bool {
 }
 
 func localProxyEnvironment(environment []string) []string {
-	noProxy := "localhost,127.0.0.1,::1"
+	noProxy := tunnel.NoProxyHosts
 	if previous := strings.TrimSpace(os.Getenv("NO_PROXY")); previous != "" {
 		noProxy = previous + "," + noProxy
 	}

@@ -9,16 +9,21 @@ import (
 )
 
 type EventStream struct {
-	writer *bufio.Writer
-	input  io.Reader
+	writer     *bufio.Writer
+	input      io.Reader
+	invitation func() (string, error)
 }
 
 func NewEventStream(writer io.Writer, input io.Reader) *EventStream {
 	return &EventStream{writer: bufio.NewWriter(writer), input: input}
 }
 
+func NewInvitationPrompt(prompt func() (string, error)) *EventStream {
+	return &EventStream{invitation: prompt}
+}
+
 func (events *EventStream) Emit(name string) error {
-	if events == nil {
+	if events == nil || events.writer == nil {
 		return nil
 	}
 	encoded, err := json.Marshal(struct {
@@ -38,6 +43,10 @@ func (events *EventStream) Emit(name string) error {
 }
 
 func (events *EventStream) RequestInvitation() (string, error) {
+	if events.invitation != nil {
+		value, err := events.invitation()
+		return strings.TrimSpace(value), err
+	}
 	if err := events.Emit("invitation_required"); err != nil {
 		return "", err
 	}

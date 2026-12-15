@@ -18,7 +18,7 @@ func TestConfigureFilePreservesOtherSettings(t *testing.T) {
 		"CUSTOM='first line\r\nHTTP_PROXY=part of custom value\r\nlast line'\r\n" +
 		"# previous proxy\r\n" +
 		"HTTP_PROXY=http://127.0.0.1:3128\r\nHTTPS_PROXY=http://127.0.0.1:3128\r\n" +
-		"NO_PROXY=localhost,127.0.0.1,::1,.internal.example\r\n"
+		"NO_PROXY=localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,*.local,.internal.example\r\n"
 	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestConfigureFileCreatesMissingFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := "HTTP_PROXY=http://127.0.0.1:3128\nHTTPS_PROXY=http://127.0.0.1:3128\nNO_PROXY=localhost,127.0.0.1,::1\n"
+	expected := "HTTP_PROXY=http://127.0.0.1:3128\nHTTPS_PROXY=http://127.0.0.1:3128\nNO_PROXY=localhost,127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,*.local\n"
 	if string(content) != expected {
 		t.Fatalf("unexpected .env contents: %q", content)
 	}
