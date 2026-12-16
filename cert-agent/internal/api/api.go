@@ -13,10 +13,18 @@ import (
 	"time"
 )
 
-const baseURL = "https://enroll.sprutdock.com"
+const (
+	baseURL = "https://enroll.sprutdock.com"
+
+	// A cold Windows start can take longer than 20 seconds to complete the first request.
+	// Retrying is safe because every operation carries a stable request ID.
+	requestTimeout  = 60 * time.Second
+	requestAttempts = 2
+)
 
 type Client struct {
 	baseURL string
+	timeout time.Duration
 }
 
 type EnrollmentResult struct {
@@ -33,7 +41,7 @@ type RenewalResult struct {
 }
 
 func NewClient() *Client {
-	return &Client{baseURL: baseURL}
+	return &Client{baseURL: baseURL, timeout: requestTimeout}
 }
 
 func (client *Client) post(path string, body any, certificate *tls.Certificate, result any) error {
@@ -41,11 +49,6 @@ func (client *Client) post(path string, body any, certificate *tls.Certificate, 
 	if err != nil {
 		return err
 	}
-	request, err := http.NewRequest(http.MethodPost, client.baseURL+path, bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	request.Header.Set("Content-Type", "application/json")
 	transport := &http.Transport{
 		Proxy:           nil,
 		DialContext:     dialWithDNSRetry(&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}),
@@ -56,27 +59,48 @@ func (client *Client) post(path string, body any, certificate *tls.Certificate, 
 	}
 	httpClient := &http.Client{
 		Transport: transport,
-		Timeout:   20 * time.Second,
+		Timeout:   client.timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 	}
-	response, err := httpClient.Do(request)
-	if err != nil {
-		return fmt.Errorf("enrollment service is unavailable: %w", err)
+	var lastErr error
+	for attempt := 0; attempt < requestAttempts; attempt++ {
+		request, err := http.NewRequest(http.MethodPost, client.baseURL+path, bytes.NewReader(data))
+		if err != nil {
+			return err
+		}
+		request.Header.Set("Content-Type", "application/json")
+		response, err := httpClient.Do(request)
+		if err != nil {
+			lastErr = err
+			if attempt+1 < requestAttempts && isTimeout(err) {
+				continue
+			}
+			break
+		}
+		responseBody, readErr := io.ReadAll(io.LimitReader(response.Body, 512*1024))
+		_ = response.Body.Close()
+		if readErr != nil {
+			if attempt+1 < requestAttempts && isTimeout(readErr) {
+				continue
+			}
+			return fmt.Errorf("enrollment service response could not be read: %w", readErr)
+		}
+		if response.StatusCode < 200 || response.StatusCode >= 300 {
+			return fmt.Errorf("enrollment service returned HTTP %d", response.StatusCode)
+		}
+		if err := json.Unmarshal(responseBody, result); err != nil {
+			return fmt.Errorf("enrollment service response is invalid: %w", err)
+		}
+		return nil
 	}
-	defer response.Body.Close()
-	responseBody, err := io.ReadAll(io.LimitReader(response.Body, 512*1024))
-	if err != nil {
-		return fmt.Errorf("enrollment service response could not be read: %w", err)
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("enrollment service returned HTTP %d", response.StatusCode)
-	}
-	if err := json.Unmarshal(responseBody, result); err != nil {
-		return fmt.Errorf("enrollment service response is invalid: %w", err)
-	}
-	return nil
+	return fmt.Errorf("enrollment service is unavailable: %w", lastErr)
+}
+
+func isTimeout(err error) bool {
+	var timeout net.Error
+	return errors.As(err, &timeout) && timeout.Timeout()
 }
 
 func dialWithDNSRetry(dialer *net.Dialer) func(context.Context, string, string) (net.Conn, error) {

@@ -214,6 +214,23 @@
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
+    NSMenu *mainMenu = [[NSMenu alloc] init];
+    NSMenuItem *applicationItem = [[NSMenuItem alloc] init];
+    NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:@"ChatGPT Proxy"];
+    [applicationMenu addItemWithTitle:@"Завершить ChatGPT Proxy" action:@selector(terminate:) keyEquivalent:@"q"];
+    applicationItem.submenu = applicationMenu;
+    [mainMenu addItem:applicationItem];
+
+    NSMenuItem *editItem = [[NSMenuItem alloc] init];
+    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Правка"];
+    [editMenu addItemWithTitle:@"Вырезать" action:@selector(cut:) keyEquivalent:@"x"];
+    [editMenu addItemWithTitle:@"Копировать" action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:@"Вставить" action:@selector(paste:) keyEquivalent:@"v"];
+    [editMenu addItemWithTitle:@"Выделить всё" action:@selector(selectAll:) keyEquivalent:@"a"];
+    editItem.submenu = editMenu;
+    [mainMenu addItem:editItem];
+    [NSApp setMainMenu:mainMenu];
+
     self.updater = [[ChatGPTProxyUpdater alloc] init];
     __weak typeof(self) weakSelf = self;
     [self.updater checkForUpdatesWithCompletion:^{
