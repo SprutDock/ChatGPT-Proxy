@@ -31,10 +31,13 @@ func StunnelPath(path string) string {
 func StunnelStorePath(resources, path string) (string, error) {
 	configDirectory := filepath.Join(resources, "config")
 	relativePath, err := filepath.Rel(configDirectory, path)
-	if err != nil {
-		return "", fmt.Errorf("stunnel certificate files must be on the same drive as the app")
+	if err == nil {
+		return filepath.ToSlash(relativePath), nil
 	}
-	return filepath.ToSlash(relativePath), nil
+	if filepath.IsAbs(path) {
+		return StunnelPath(path), nil
+	}
+	return "", fmt.Errorf("%w: stunnel store path must be absolute: %v", ErrStunnelPathUnavailable, err)
 }
 
 func StunnelForegroundOption() string {

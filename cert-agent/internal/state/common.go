@@ -11,28 +11,30 @@ import (
 )
 
 type Paths struct {
-	Resources   string
-	State       string
-	Releases    string
-	ActiveLink  string
-	StunnelConf string
-	Log         string
-	StunnelLog  string
-	StateFile   string
-	PendingFile string
+	Resources      string
+	State          string
+	Releases       string
+	ActiveLink     string
+	StunnelConf    string
+	Log            string
+	StunnelLog     string
+	StateFile      string
+	ProxyCacheFile string
+	PendingFile    string
 }
 
 func NewPaths(resources, directory string) Paths {
 	return Paths{
-		Resources:   resources,
-		State:       directory,
-		Releases:    filepath.Join(directory, "identity", "releases"),
-		ActiveLink:  filepath.Join(directory, "identity", "active"),
-		StunnelConf: filepath.Join(directory, "stunnel.conf"),
-		Log:         filepath.Join(directory, "agent.log"),
-		StunnelLog:  filepath.Join(directory, "stunnel.log"),
-		StateFile:   filepath.Join(directory, "state.json"),
-		PendingFile: filepath.Join(directory, "pending.json"),
+		Resources:      resources,
+		State:          directory,
+		Releases:       filepath.Join(directory, "identity", "releases"),
+		ActiveLink:     filepath.Join(directory, "identity", "active"),
+		StunnelConf:    filepath.Join(directory, "stunnel.conf"),
+		Log:            filepath.Join(directory, "agent.log"),
+		StunnelLog:     filepath.Join(directory, "stunnel.log"),
+		StateFile:      filepath.Join(directory, "state.json"),
+		ProxyCacheFile: filepath.Join(directory, "proxy-address.json"),
+		PendingFile:    filepath.Join(directory, "pending.json"),
 	}
 }
 

@@ -29,6 +29,10 @@ const (
 )
 
 func WriteStunnelConfig(p state.Paths) (bool, error) {
+	return writeStunnelConfig(p, lookupProxyAddresses, time.Now)
+}
+
+func writeStunnelConfig(p state.Paths, lookup proxyLookup, now func() time.Time) (bool, error) {
 	stunnelResources, stunnelState, err := platform.StunnelDirectories(p)
 	if err != nil {
 		return false, err
@@ -46,6 +50,7 @@ func WriteStunnelConfig(p state.Paths) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	proxyAddress := proxyEndpoint(p, lookup, now)
 	stunnelLog := filepath.Join(stunnelState, "stunnel.log")
 	for _, path := range []string{stunnelLog, certificatePath, keyPath, caPath} {
 		if strings.ContainsAny(path, "\r\n") {
@@ -60,11 +65,12 @@ func WriteStunnelConfig(p state.Paths) (bool, error) {
 		"delay = yes",
 		"sessionResume = no",
 		"accept = " + platform.ProxyAddress,
-		"connect = " + proxyHost + ":3128",
+		"connect = " + net.JoinHostPort(proxyAddress, "3128"),
 		"cert = " + certificatePath,
 		"key = " + keyPath,
 		"CAfile = " + caPath,
 		"verifyChain = yes",
+		"sni = " + proxyHost,
 		"checkHost = " + proxyHost,
 		"sslVersionMin = TLSv1.2",
 		"TIMEOUTconnect = 10",

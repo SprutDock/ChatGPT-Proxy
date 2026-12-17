@@ -2,6 +2,7 @@ package platform
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -22,8 +23,54 @@ func TestTaskXMLBytesAreUTF16LEWithBOM(t *testing.T) {
 	}
 }
 
-func TestStunnelStorePathRejectsDifferentDrives(t *testing.T) {
-	if _, err := StunnelStorePath(`C:\Program Files\ChatGPT Proxy`, `D:\Users\Test\state\client.pem`); err == nil {
-		t.Fatal("expected a cross-drive certificate path to fail")
+func TestStunnelStorePath(t *testing.T) {
+	tests := []struct {
+		name      string
+		resources string
+		path      string
+		want      string
+	}{
+		{
+			name:      "same drive stays relative",
+			resources: `C:\Program Files\ChatGPT Proxy`,
+			path:      `C:\Program Files\ChatGPT Proxy\server-ca.pem`,
+			want:      "../server-ca.pem",
+		},
+		{
+			name:      "state on another drive stays absolute",
+			resources: `D:\Distrib\ChatGPT-Proxy\ChatGPT Proxy Files`,
+			path:      `C:\Users\Test\AppData\Local\SprutDock\ChatGPT Proxy\identity\active\client.pem`,
+			want:      "C:/Users/Test/AppData/Local/SprutDock/ChatGPT Proxy/identity/active/client.pem",
+		},
+		{
+			name:      "app on another drive keeps resources relative",
+			resources: `D:\Distrib\ChatGPT-Proxy\ChatGPT Proxy Files`,
+			path:      `D:\Distrib\ChatGPT-Proxy\ChatGPT Proxy Files\server-ca.pem`,
+			want:      "../server-ca.pem",
+		},
+		{
+			name:      "absolute state on system drive",
+			resources: `D:\Distrib\ChatGPT-Proxy\ChatGPT Proxy Files`,
+			path:      `C:\Users\Test\AppData\Local\SprutDock\ChatGPT Proxy\stunnel.log`,
+			want:      "C:/Users/Test/AppData/Local/SprutDock/ChatGPT Proxy/stunnel.log",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := StunnelStorePath(test.resources, test.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != test.want {
+				t.Fatalf("StunnelStorePath() = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestStunnelStorePathRejectsRelativeTarget(t *testing.T) {
+	_, err := StunnelStorePath(`C:\Program Files\ChatGPT Proxy`, `relative\client.pem`)
+	if !errors.Is(err, ErrStunnelPathUnavailable) {
+		t.Fatalf("error = %v, want ErrStunnelPathUnavailable", err)
 	}
 }
